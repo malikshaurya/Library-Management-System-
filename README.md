@@ -31,8 +31,8 @@ CSV files so it persists after the program closes.
 ## Installation
 
 ```bash
-git clone https://github.com/malikshaurya/Library-Management-System-.git
-cd Library-Management-System-
+git clone https://github.com/malikshaurya/Library-Management-system.git
+cd Library-Management-system
 ```
 
 ## Usage
@@ -133,9 +133,8 @@ library-system/
 │   └── loans.csv            # Open, returned and overdue sample loans
 ├── tests/
 │   └── test_library.py      # unittest suite
-├── log.md                   # Development log (steps, errors and fixes)
 ├── README.md                # This file
-└── .gitignore               # Ignores Python caches, temp files, IDEs
+└── .gitignore               # Ignores Python caches, temp files, IDEs, logs
 ```
 
 ## Data files
