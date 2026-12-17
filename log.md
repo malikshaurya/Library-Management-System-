@@ -228,11 +228,17 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
   *Why:* user asked for a suitable README and `.gitignore`; plan section 10.
   *Cost if wrong:* none, content matches the code.
 
+## Milestone 9 — GitHub repository
+
+- **Step 35 — Connected the GitHub repo and pushed.** Repository
+  `https://github.com/malikshaurya/Library-Management-System-.git`; renamed
+  local branch `library-system` to `main` to match GitHub's default; README
+  clone URL updated to the real repo. *Why:* user asked to push.
+  *Cost if wrong:* author line may need checking by the user.
+
 ## Remaining before submission (not code)
 
-- Create the GitHub repository, set the remote, push branch
-  `library-system` (merge to `main` if desired) and replace
-  `<your-repository-url>` in `README.md`.
+- Check the README author line against the name on the report.
 - Take screenshots (unit test output, manual session, flake8) and draw
   the class diagram for the report.
 - Write the PDF report (sections 12 of the plan) under 3,000 words with

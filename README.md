@@ -30,11 +30,9 @@ CSV files so it persists after the program closes.
 
 ## Installation
 
-Replace `<your-username>` with your GitHub username after pushing:
-
 ```bash
-git clone https://github.com/<your-username>/library-system.git
-cd library-system
+git clone https://github.com/malikshaurya/Library-Management-System-.git
+cd Library-Management-System-
 ```
 
 ## Usage
