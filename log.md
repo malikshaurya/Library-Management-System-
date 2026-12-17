@@ -36,3 +36,33 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
   `py --version` (3.14.0) and `py -m flake8 --version` (7.5.0).
 - **Error:** initial `git status` failed with "not a git repository".
   **Fix:** ran `git init -b library-system` inside `library-system/`.
+
+## Milestone 1 — Exceptions and Book class
+
+- **Step 6 — Wrote Book tests first in `tests/test_library.py`.** Covered
+  validation (copies, year, availability bounds), default availability,
+  check-out at zero copies, return above total, case-insensitive matches,
+  CSV row round trip, `__str__`, and the `LibraryError` hierarchy.
+  *Why:* TDD red step and plan section 4.1/8.
+- **Step 7 — Ran `py -m unittest discover tests`.** RED: `ModuleNotFound`
+  for `library` (expected, code not written yet). *Why:* confirm tests
+  fail before implementation.
+- **Step 8 — Implemented `library/exceptions.py` (5 exception classes)
+  and `library/book.py` (`Book`).** Used `to_row()` returning CSV-ready
+  strings and `from_row()` converting numbers back; added optional
+  `copies_available` defaulting to `copies_total` (a newly added book is
+  fully available). *Why:* plan sections 4.1, 4.6, 5 and 9.
+- **Step 9 — Re-ran tests and flake8.** `Ran 8 tests ... OK`; flake8 no
+  output (zero warnings). Commit: `Add Book class, exceptions and tests`.
+  *Why:* task completion contract and plan section 9.
+
+### Errors so far and fixes
+
+- **Error (milestone 1):** first test run failed with `ModuleNotFoundError:
+  No module named 'library'`. **Fix:** created the `library/` package and
+  `book.py`/`exceptions.py`; rerun passed 8/8. *Why:* expected TDD red,
+  missing modules were the feature to build.
+- **Error (PowerShell noise):** `py -m unittest` writes progress to stderr,
+  which PowerShell shows as a NativeCommandError banner even when tests
+  pass. **Fix:** read the final summary lines (`OK`) and exit code; no code
+  change needed. *Why:* output format quirk of PowerShell, not a failure.
