@@ -75,6 +75,26 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
 - **Error:** Member test run RED with `ModuleNotFoundError: library.member`
   (expected before implementation). **Fix:** created `library/member.py`;
   rerun passed 15/15.
+
+## Milestone 3 — Loan class
+
+- **Step 14 — Wrote Loan tests first** covering plan tests 8, 9 and 10
+  (fine after 4 days = 2.00, 40 days capped at 10.00, not overdue on the
+  due date), 14-day default due date, returned-loan overdue counting to
+  `return_date`, double return `ValueError`, CSV round trip and `__str__`.
+  *Why:* TDD red and plan sections 4.3, 8.
+- **Step 15 — Ran tests:** RED with `ModuleNotFoundError: library.loan`.
+  **Step 16 — Implemented `library/loan.py`** with `LOAN_DAYS = 14`,
+  `FINE_PER_DAY = 0.50`, `MAX_FINE = 10.00`; every date method takes an
+  optional `today` for deterministic tests (plan section 4.3). Rounded
+  fine to 2 decimals to avoid float noise. *Why:* plan sections 3, 4.3.
+- **Step 17 — Re-ran tests and flake8:** 24 tests OK, flake8 clean.
+  Commit: `Add Loan class and fine tests`. *Why:* completion contract.
+
+### Errors so far and fixes
+
+- **Error:** Loan test run RED with `ModuleNotFoundError: library.loan`.
+  **Fix:** created `library/loan.py`; rerun passed 24/24.
 - **Error (PowerShell noise):** `py -m unittest` writes progress to stderr,
   which PowerShell shows as a NativeCommandError banner even when tests
   pass. **Fix:** read the final summary lines (`OK`) and exit code; no code
