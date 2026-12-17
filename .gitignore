@@ -35,8 +35,3 @@ htmlcov/
 # OS files
 .DS_Store
 Thumbs.db
-
-# Markdown files (keep READMEs)
-*.md
-!README.md
-!**/README.md
