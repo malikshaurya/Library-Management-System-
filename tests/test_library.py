@@ -3,7 +3,12 @@ import unittest
 from datetime import date
 
 from library.book import Book
-from library.exceptions import BookUnavailableError, LibraryError
+from library.exceptions import (
+    BookUnavailableError,
+    LibraryError,
+    LoanLimitError,
+)
+from library.member import Member
 
 
 class BookTests(unittest.TestCase):
@@ -81,6 +86,80 @@ class BookTests(unittest.TestCase):
     def test_book_unavailable_error_is_library_error(self):
         """BookUnavailableError belongs to the LibraryError hierarchy."""
         self.assertTrue(issubclass(BookUnavailableError, LibraryError))
+
+
+class MemberTests(unittest.TestCase):
+    """Tests for the Member class."""
+
+    def setUp(self):
+        """Create a sample member for each test."""
+        self.member = Member("M001", "Alice Smith", "alice@mail.com")
+
+    def test_member_rejects_invalid_name_and_email(self):
+        """Name cannot be empty and email must contain @."""
+        with self.assertRaises(ValueError):
+            Member("M001", "   ", "alice@mail.com")
+        with self.assertRaises(ValueError):
+            Member("M001", "Alice Smith", "alice.mail.com")
+
+    def test_member_can_borrow_until_limit(self):
+        """Active members may hold up to max_loans open loans."""
+        self.assertTrue(self.member.can_borrow())
+        self.member.add_loan("L0001")
+        self.member.add_loan("L0002")
+        self.member.add_loan("L0003")
+        self.assertFalse(self.member.can_borrow())
+        with self.assertRaises(LoanLimitError):
+            self.member.add_loan("L0004")
+
+    def test_member_remove_loan(self):
+        """Removing a loan frees a borrowing slot; missing ID fails."""
+        self.member.add_loan("L0001")
+        self.member.remove_loan("L0001")
+        self.assertEqual(self.member.active_loans, [])
+        with self.assertRaises(ValueError):
+            self.member.remove_loan("L0001")
+
+    def test_member_deactivate_blocks_borrowing(self):
+        """A deactivated member cannot borrow."""
+        self.member.deactivate()
+        self.assertFalse(self.member.active)
+        self.assertFalse(self.member.can_borrow())
+        with self.assertRaises(LoanLimitError):
+            self.member.add_loan("L0001")
+
+    def test_member_to_row_and_from_row_round_trip(self):
+        """CSV conversion preserves details and does not store loans."""
+        self.member.add_loan("L0001")
+        self.member.deactivate()
+        row = self.member.to_row()
+        self.assertEqual(row["active"], "False")
+        self.assertNotIn("active_loans", row)
+        copy = Member.from_row(row)
+        self.assertEqual(copy.member_id, "M001")
+        self.assertEqual(copy.name, "Alice Smith")
+        self.assertFalse(copy.active)
+        self.assertEqual(copy.active_loans, [])
+
+    def test_member_from_row_rejects_bad_active_value(self):
+        """An active column other than True/False is a corrupt row."""
+        row = {
+            "member_id": "M001",
+            "name": "Alice Smith",
+            "email": "alice@mail.com",
+            "active": "maybe",
+        }
+        with self.assertRaises(ValueError):
+            Member.from_row(row)
+
+    def test_member_str(self):
+        """Member text shows ID, name, email and loan usage."""
+        self.member.add_loan("L0001")
+        self.member.add_loan("L0002")
+        self.assertEqual(
+            str(self.member),
+            "M001 | Alice Smith (alice@mail.com) \u2013 2/3 loans",
+        )
 
 
 if __name__ == "__main__":

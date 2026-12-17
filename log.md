@@ -56,12 +56,25 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
   output (zero warnings). Commit: `Add Book class, exceptions and tests`.
   *Why:* task completion contract and plan section 9.
 
+## Milestone 2 — Member class
+
+- **Step 10 — Wrote Member tests first** (validation of blank name and
+  email without `@`, 3-loan limit, remove/unknown loan, deactivation,
+  CSV round trip, bad `active` value, `__str__`). *Why:* TDD red and plan
+  section 4.2.
+- **Step 11 — Ran tests:** RED with `ModuleNotFoundError: library.member`.
+  **Step 12 — Implemented `library/member.py`.** `max_loans = 3` class
+  constant; `active_loans` kept in memory only and excluded from CSV;
+  `add_loan` raises `LoanLimitError` for both inactive members and the
+  limit. *Why:* plan sections 3, 4.2.
+- **Step 13 — Re-ran tests and flake8:** 15 tests OK, flake8 clean.
+  Commit: `Add Member class and tests`. *Why:* completion contract.
+
 ### Errors so far and fixes
 
-- **Error (milestone 1):** first test run failed with `ModuleNotFoundError:
-  No module named 'library'`. **Fix:** created the `library/` package and
-  `book.py`/`exceptions.py`; rerun passed 8/8. *Why:* expected TDD red,
-  missing modules were the feature to build.
+- **Error:** Member test run RED with `ModuleNotFoundError: library.member`
+  (expected before implementation). **Fix:** created `library/member.py`;
+  rerun passed 15/15.
 - **Error (PowerShell noise):** `py -m unittest` writes progress to stderr,
   which PowerShell shows as a NativeCommandError banner even when tests
   pass. **Fix:** read the final summary lines (`OK`) and exit code; no code
