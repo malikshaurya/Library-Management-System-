@@ -1,0 +1,7 @@
+member_id,name,email,active
+M001,Alice Smith,alice@example.com,True
+M002,Ben Carter,ben.carter@example.com,True
+M003,Chloe Nguyen,chloe.nguyen@example.com,True
+M004,Daniel Okafor,daniel.okafor@example.com,False
+M005,Emma Rossi,emma.rossi@example.com,True
+M006,Farid Hassan,farid.hassan@example.com,True

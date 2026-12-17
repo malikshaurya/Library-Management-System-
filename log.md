@@ -91,10 +91,34 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
 - **Step 17 — Re-ran tests and flake8:** 24 tests OK, flake8 clean.
   Commit: `Add Loan class and fine tests`. *Why:* completion contract.
 
+## Milestone 4 — CsvStorage and sample data
+
+- **Step 18 — Wrote CsvStorage tests first:** missing files warn and return
+  empty lists, save/load round trip of all three object types with no
+  leftover `.tmp` files, bad CSV row skipped with warning while good rows
+  load. *Why:* TDD red and plan sections 4.5, 7.
+- **Step 19 — Ran tests:** RED (`ModuleNotFoundError: library.storage`).
+  **Step 20 — Implemented `library/storage.py`.** `csv.DictReader` /
+  `DictWriter`, `_read` warns via `warnings.warn` and skips rows raising
+  `KeyError/ValueError/TypeError/csv.Error`, `_write` writes
+  `<name>.csv.tmp` then `os.replace` and cleans the tmp file on `OSError`.
+  *Why:* plan section 4.5 and exception map.
+- **Step 21 — Created sample CSVs in `data/`:** 15 books over 7 genres,
+  6 members (M004 inactive), 11 loans (4 open, 7 returned; L0001 and
+  L0003 open and overdue on 2026-12-17; next generated ID is L0012 to
+  match the plan's example session). Verified consistency with a quick
+  `py -` script: book `copies_available` equals total minus open loans,
+  overdue list is L0001 (2 days, €1.00) and L0003 (5 days, €2.50).
+  *Why:* plan sections 5 and 6.
+- **Step 22 — Re-ran tests and flake8:** 27 tests OK, flake8 clean.
+  Commit: `Add CSV storage, sample data and tests`. *Why:* completion
+  contract.
+
 ### Errors so far and fixes
 
-- **Error:** Loan test run RED with `ModuleNotFoundError: library.loan`.
-  **Fix:** created `library/loan.py`; rerun passed 24/24.
+- **Error:** CsvStorage test run RED with `ModuleNotFoundError:
+  library.storage`. **Fix:** created `library/storage.py`; rerun passed
+  27/27.
 - **Error (PowerShell noise):** `py -m unittest` writes progress to stderr,
   which PowerShell shows as a NativeCommandError banner even when tests
   pass. **Fix:** read the final summary lines (`OK`) and exit code; no code

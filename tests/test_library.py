@@ -6,10 +6,13 @@ from pathlib import Path
 
 from library.book import Book
 from library.exceptions import (
+    BookNotFoundError,
     BookUnavailableError,
     LibraryError,
     LoanLimitError,
+    MemberNotFoundError,
 )
+from library.library import Library
 from library.loan import Loan
 from library.member import Member
 from library.storage import CsvStorage
@@ -322,6 +325,231 @@ class CsvStorageTests(unittest.TestCase):
         with self.assertWarns(UserWarning):
             books = self.storage.load_books()
         self.assertEqual([book.isbn for book in books], ["111", "333"])
+
+
+class LibraryTests(unittest.TestCase):
+    """Tests for the Library class and its business rules."""
+
+    def setUp(self):
+        """Build an in-memory library with two books and one member."""
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.storage = CsvStorage(self.tmp.name)
+        self.library = Library(self.storage)
+        self.today = date(2026, 12, 17)
+        self.book = Book(
+            "111", "1984", "George Orwell", 1949, "Dystopian", 2
+        )
+        self.single = Book(
+            "222", "Dune", "Frank Herbert", 1965, "Science Fiction", 1
+        )
+        self.library.add_book(self.book)
+        self.library.add_book(self.single)
+        self.member = self.library.register_member(
+            "Alice Smith", "alice@example.com"
+        )
+
+    def test_borrow_available_book(self):
+        """Borrowing creates a loan and updates copies and member."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", self.today
+        )
+        self.assertEqual(loan.loan_id, "L0001")
+        self.assertEqual(
+            loan.due_date, self.today + timedelta(days=14)
+        )
+        self.assertEqual(self.book.copies_available, 1)
+        self.assertEqual(self.member.active_loans, ["L0001"])
+        self.assertIs(self.library.loans["L0001"], loan)
+
+    def test_borrow_with_no_copies_left(self):
+        """No available copy raises and leaves data unchanged."""
+        other = self.library.register_member(
+            "Ben Carter", "ben@example.com"
+        )
+        self.library.borrow_book(other.member_id, "222", self.today)
+        with self.assertRaises(BookUnavailableError):
+            self.library.borrow_book(
+                self.member.member_id, "222", self.today
+            )
+        self.assertEqual(self.single.copies_available, 0)
+        self.assertEqual(self.member.active_loans, [])
+        self.assertEqual(len(self.library.loans), 1)
+
+    def test_borrow_fourth_book_raises_loan_limit(self):
+        """A member cannot hold more than three open loans."""
+        self.library.add_book(
+            Book("333", "Third", "A", 2000, "G", 1)
+        )
+        self.library.add_book(
+            Book("444", "Fourth", "A", 2001, "G", 1)
+        )
+        for isbn in ("111", "222", "333"):
+            self.library.borrow_book(
+                self.member.member_id, isbn, self.today
+            )
+        with self.assertRaises(LoanLimitError):
+            self.library.borrow_book(
+                self.member.member_id, "444", self.today
+            )
+        self.assertEqual(len(self.library.loans), 3)
+        self.assertEqual(self.library.books["444"].copies_available, 1)
+
+    def test_inactive_member_cannot_borrow(self):
+        """A deactivated member is refused before any change."""
+        self.member.deactivate()
+        with self.assertRaises(LoanLimitError):
+            self.library.borrow_book(
+                self.member.member_id, "111", self.today
+            )
+        self.assertEqual(self.book.copies_available, 2)
+        self.assertEqual(self.library.loans, {})
+
+    def test_borrow_with_unknown_isbn_or_member(self):
+        """Unknown ISBN or member raises the matching error."""
+        with self.assertRaises(BookNotFoundError):
+            self.library.borrow_book(
+                self.member.member_id, "999", self.today
+            )
+        with self.assertRaises(MemberNotFoundError):
+            self.library.borrow_book("M999", "111", self.today)
+
+    def test_return_book(self):
+        """Returning sets return_date, restores copy and frees loan."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", self.today
+        )
+        return_day = self.today + timedelta(days=2)
+        fine = self.library.return_book(loan.loan_id, return_day)
+        self.assertEqual(fine, 0.0)
+        self.assertEqual(loan.return_date, return_day)
+        self.assertTrue(loan.is_returned())
+        self.assertEqual(self.book.copies_available, 2)
+        self.assertEqual(self.member.active_loans, [])
+
+    def test_return_same_loan_twice(self):
+        """Returning twice raises LibraryError and does not add a copy."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", self.today
+        )
+        self.library.return_book(loan.loan_id, self.today)
+        with self.assertRaises(LibraryError):
+            self.library.return_book(loan.loan_id, self.today)
+        self.assertEqual(self.book.copies_available, 2)
+
+    def test_return_late_book_charges_fine(self):
+        """A book returned four days late returns a 2.00 fine."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", date(2026, 12, 1)
+        )
+        fine = self.library.return_book(
+            loan.loan_id, date(2026, 12, 19)
+        )
+        self.assertAlmostEqual(fine, 2.00)
+
+    def test_return_unknown_loan_raises_library_error(self):
+        """Returning a missing loan ID is a LibraryError, not KeyError."""
+        with self.assertRaises(LibraryError):
+            self.library.return_book("L9999", self.today)
+
+    def test_save_then_load_round_trip(self):
+        """Saved library data loads into a new Library unchanged."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", self.today
+        )
+        self.library.save()
+        loaded = Library(CsvStorage(self.tmp.name))
+        loaded.load()
+        self.assertEqual(set(loaded.books), {"111", "222"})
+        self.assertEqual(loaded.books["111"].copies_available, 1)
+        self.assertEqual(set(loaded.members), {"M001"})
+        self.assertEqual(loaded.members["M001"].email, "alice@example.com")
+        self.assertEqual(loaded.members["M001"].active_loans, ["L0001"])
+        loaded_loan = loaded.loans[loan.loan_id]
+        self.assertEqual(loaded_loan.due_date, loan.due_date)
+        self.assertIsNone(loaded_loan.return_date)
+
+    def test_load_csv_with_bad_row_skips_it(self):
+        """One corrupt books.csv row does not stop other rows loading."""
+        self.storage.save_books([self.book])
+        books_path = Path(self.tmp.name) / "books.csv"
+        with books_path.open("a", encoding="utf-8") as handle:
+            handle.write("bad,Bad,Author,not-a-year,Genre,1,1\n")
+        loaded = Library(CsvStorage(self.tmp.name))
+        with self.assertWarns(UserWarning):
+            loaded.load()
+        self.assertEqual(list(loaded.books), ["111"])
+        self.assertEqual(loaded.books["111"].title, "1984")
+
+    def test_add_duplicate_isbn_raises_value_error(self):
+        """Adding a book with an existing ISBN raises ValueError."""
+        duplicate = Book(
+            "111", "Copy", "Someone", 2000, "Genre", 1
+        )
+        with self.assertRaises(ValueError):
+            self.library.add_book(duplicate)
+
+    def test_remove_book_on_loan_raises(self):
+        """A book with a copy on loan cannot be removed."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", self.today
+        )
+        with self.assertRaises(BookUnavailableError):
+            self.library.remove_book("111")
+        self.assertIn("111", self.library.books)
+        self.library.return_book(loan.loan_id, self.today)
+        self.library.remove_book("111")
+        self.assertNotIn("111", self.library.books)
+
+    def test_search_lowercase_orwell_finds_1984(self):
+        """Case-insensitive search finds a book by its author."""
+        results = self.library.search_books("orwell")
+        self.assertEqual([book.isbn for book in results], ["111"])
+
+    def test_register_member_generates_sequential_ids(self):
+        """Member IDs are M001, M002, ... and validation still applies."""
+        second = self.library.register_member(
+            "Ben Carter", "ben@example.com"
+        )
+        self.assertEqual(second.member_id, "M002")
+        with self.assertRaises(ValueError):
+            self.library.register_member("No Email", "bad-email")
+
+    def test_find_book_and_member_not_found(self):
+        """Unknown IDs raise the specific not-found errors."""
+        with self.assertRaises(BookNotFoundError):
+            self.library.find_book("999")
+        with self.assertRaises(MemberNotFoundError):
+            self.library.find_member("M999")
+
+    def test_member_loans_and_list_overdue(self):
+        """Open loans are listed and overdue ones include their fine."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", date(2026, 12, 1)
+        )
+        self.assertEqual(
+            self.library.member_loans(self.member.member_id), [loan]
+        )
+        overdue = self.library.list_overdue(date(2026, 12, 17))
+        self.assertEqual(len(overdue), 1)
+        overdue_loan, fine = overdue[0]
+        self.assertIs(overdue_loan, loan)
+        self.assertAlmostEqual(fine, 1.00)
+        with self.assertRaises(MemberNotFoundError):
+            self.library.member_loans("M999")
+
+    def test_load_rebuilds_active_loans_from_open_loans(self):
+        """Member.active_loans comes from open loans in loans.csv."""
+        loan = self.library.borrow_book(
+            self.member.member_id, "111", self.today
+        )
+        self.library.save()
+        loaded = Library(CsvStorage(self.tmp.name))
+        loaded.load()
+        self.assertEqual(
+            loaded.members[self.member.member_id].active_loans,
+            [loan.loan_id],
+        )
 
 
 if __name__ == "__main__":
