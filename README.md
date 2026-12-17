@@ -181,4 +181,5 @@ data is made up for this project and uses `example.com` email addresses.
 
 ## Author
 
-Shaurya Rathaur
+Shaurya Malik
+
