@@ -217,6 +217,17 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
 - **Error:** `main.py` test RED with `ModuleNotFoundError: main`.
   **Fix:** created `main.py`; rerun passed 46/46.
 
+## Milestone 8 — README and .gitignore polish
+
+- **Step 34 — Rewrote `README.md` and expanded `.gitignore`.** README now
+  includes accurate features (inactive-member status enforced rather than
+  claiming a menu deactivate option), menu listing, business rules table,
+  testing summary, design overview, sample data notes, and example session.
+  `.gitignore` now covers Python caches, virtual envs, build/test output,
+  IDE folders, temp files and OS files while keeping `data/*.csv` tracked.
+  *Why:* user asked for a suitable README and `.gitignore`; plan section 10.
+  *Cost if wrong:* none, content matches the code.
+
 ## Remaining before submission (not code)
 
 - Create the GitHub repository, set the remote, push branch

@@ -1,38 +1,71 @@
 # Library Management System
 
-A terminal-based library management program for a small community library.
-Staff can manage a book catalogue, register members, borrow and return
-books with the library rules enforced, and see overdue loans and the fines
-owed. All data is stored in CSV files so it persists after the program
-closes.
+A terminal-based library management program for a small community library,
+written in Python using only the standard library. Staff can manage a book
+catalogue, register members, borrow and return books with the library rules
+enforced, and see overdue loans and the fines owed. All data is stored in
+CSV files so it persists after the program closes.
+
+## Features
+
+- Add, remove, list and search books (case-insensitive search across title,
+  author and genre)
+- Register and list members with automatic sequential IDs (`M001`, `M002`, ...)
+  and active/inactive status (inactive members cannot borrow)
+- Borrow and return books with all business rules checked before any data
+  changes, so a failed operation leaves the data untouched
+- Overdue loan list showing days overdue and the fine owed
+- CSV persistence using `csv.DictReader` / `csv.DictWriter`, with writes
+  through a temporary file and `os.replace` so a crash cannot corrupt data
+- Missing CSV files start with empty data and a warning; a corrupt CSV row is
+  skipped with a warning while the other rows still load
+- Input validation and a custom `LibraryError` exception hierarchy so bad
+  input never crashes the menu; Ctrl+C saves before exiting
 
 ## Requirements
 
 - Python 3.10 or newer
 - No external packages (standard library only)
+- Optional for development: `flake8` for style checks
 
 ## Installation
 
+Replace `<your-username>` with your GitHub username after pushing:
+
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/<your-username>/library-system.git
 cd library-system
 ```
 
-## Running
+## Usage
 
 ```bash
 python main.py
 ```
 
-On Windows machines where `python` is not on PATH, use `py main.py`.
+On Windows, if `python` is not on PATH, run `py main.py`.
 
-## Running tests
+The program shows a numbered menu:
 
-```bash
-python -m unittest discover tests
+```text
+===== City Library =====
+1. List all books
+2. Search books
+3. Add a book
+4. Remove a book
+5. Register member
+6. List members
+7. Borrow a book
+8. Return a book
+9. Show a member's loans
+10. Show overdue loans and fines
+0. Save and exit
+Choose an option:
 ```
 
-## Example usage
+### Example session
+
+Using the included sample data (dated 2026-12-17):
 
 ```text
 Choose an option: 7
@@ -46,25 +79,42 @@ ISBN: 0000000000
 Error: No book with ISBN 0000000000.
 
 Choose an option: 10
+L0001 | M001 → Pride and Prejudice | 2 days overdue | fine €1.00
 L0003 | M002 → Dune | 5 days overdue | fine €2.50
 ```
 
-## Features
+## Business rules
 
-- Add, remove, list and search books by title, author or genre
-- Register, list and deactivate members with sequential IDs (`M001`, ...)
-- Borrow and return books with rules enforced:
-  - 14-day loan period
-  - maximum 3 open loans per member
-  - inactive members cannot borrow
-  - a book cannot be removed while copies are on loan
-  - unique ISBN per book
-- Overdue loans list with days overdue and fines (€0.50 per day, capped
-  at €10.00 per loan)
-- CSV persistence with safe temporary-file writes, skipping corrupt rows
-  with a warning instead of crashing
-- Input validation and custom exceptions so bad input never crashes the
-  menu; Ctrl+C saves before exiting
+| Rule | Value |
+|---|---|
+| Loan period | 14 days |
+| Maximum open loans per member | 3 |
+| Fine per overdue day | €0.50 |
+| Maximum fine per loan | €10.00 |
+| Inactive members borrowing | Not allowed |
+| Remove a book with copies on loan | Not allowed |
+| Duplicate ISBN | Not allowed |
+| Member ID format | `M001`, `M002`, ... |
+| Loan ID format | `L0001`, `L0002`, ... |
+| Date format in CSVs | ISO `YYYY-MM-DD` |
+
+## Testing
+
+```bash
+python -m unittest discover tests
+```
+
+The `unittest` suite (`tests/test_library.py`) contains 46 tests covering
+all classes, the 15 scenarios from the project plan (borrowing rules, due
+date boundary, fine cap, CSV round trip, corrupt rows, etc.), and the
+`ask_int` menu helper. Tests use temporary folders and fixed dates, so the
+real data files and system clock are never touched.
+
+Style check (development only):
+
+```bash
+flake8 .
+```
 
 ## Project structure
 
@@ -87,7 +137,7 @@ library-system/
 │   └── test_library.py      # unittest suite
 ├── log.md                   # Development log (steps, errors and fixes)
 ├── README.md                # This file
-└── .gitignore
+└── .gitignore               # Ignores Python caches, temp files, IDEs
 ```
 
 ## Data files
@@ -96,23 +146,41 @@ library-system/
 
 ```text
 isbn,title,author,year,genre,copies_total,copies_available
+9780141439518,Pride and Prejudice,Jane Austen,1813,Classic,3,2
 ```
 
 ### `data/members.csv`
 
 ```text
 member_id,name,email,active
+M001,Alice Smith,alice@example.com,True
 ```
 
 ### `data/loans.csv`
 
 ```text
 loan_id,isbn,member_id,borrow_date,due_date,return_date
+L0001,9780141439518,M001,2026-12-01,2026-12-15,
 ```
 
-Dates use ISO format `YYYY-MM-DD`; an empty `return_date` means the book
-is still on loan. All sample data is made up for this project (emails use
-`example.com`).
+An empty `return_date` means the book is still on loan. The sample dataset
+contains 15 books across 7 genres, 6 members (M004 is inactive) and 11 loans
+(4 open, 7 returned; L0001 and L0003 are overdue on 2026-12-17). All sample
+data is made up for this project and uses `example.com` email addresses.
+
+## Design overview
+
+- **`Book`, `Member`, `Loan`** — data models with validation and CSV row
+  conversion (`to_row()` / `from_row()`).
+- **`Library`** — enforces business rules; keeps `books`, `members` and
+  `loans` dictionaries; rebuilds each member's `active_loans` from open loans
+  when loading.
+- **`CsvStorage`** — reads/writes the three CSV files; separate from business
+  logic so the storage format could change later.
+- **`exceptions.py`** — `LibraryError` base with `BookNotFoundError`,
+  `BookUnavailableError`, `MemberNotFoundError` and `LoanLimitError`.
+- **`main.py`** — only module that talks to the user; catches errors once per
+  menu iteration.
 
 ## Author
 
