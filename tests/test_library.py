@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import date, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from library.book import Book
 from library.exceptions import (
@@ -16,6 +17,7 @@ from library.library import Library
 from library.loan import Loan
 from library.member import Member
 from library.storage import CsvStorage
+from main import ask_int
 
 
 class BookTests(unittest.TestCase):
@@ -550,6 +552,20 @@ class LibraryTests(unittest.TestCase):
             loaded.members[self.member.member_id].active_loans,
             [loan.loan_id],
         )
+
+
+class MainTests(unittest.TestCase):
+    """Tests for menu helpers in main.py."""
+
+    def test_ask_int_reprompts_until_valid(self):
+        """Letters trigger a message and the question is asked again."""
+        with (
+            patch("builtins.input", side_effect=["abc", "12"]) as mocked,
+            patch("builtins.print") as mocked_print,
+        ):
+            self.assertEqual(ask_int("Year: "), 12)
+        self.assertEqual(mocked.call_count, 2)
+        mocked_print.assert_called_once_with("Please enter a number.")
 
 
 if __name__ == "__main__":

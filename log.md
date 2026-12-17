@@ -114,11 +114,31 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
   Commit: `Add CSV storage, sample data and tests`. *Why:* completion
   contract.
 
+## Milestone 5 — Library class
+
+- **Step 23 — Wrote Library tests first** covering plan tests 1–7 and
+  11–14: borrow updates loan/copies/member, no copies left, 4th loan
+  limit, inactive member, unknown ISBN/member, return with fine 0,
+  double return, late return fine, unknown loan, save/load round trip,
+  bad CSV row, duplicate ISBN, remove book on loan, lowercase search,
+  sequential member IDs, member loans/overdue list, and rebuilding
+  `active_loans` on load. *Why:* TDD red and plan sections 4.4, 8.
+- **Step 24 — Ran tests:** RED (`ModuleNotFoundError: library.library`).
+  **Step 25 — Implemented `library/library.py`.** All borrow rules are
+  checked before any mutation; `borrow_book` sets `due_date` using
+  `LOAN_DAYS`; `return_book` converts missing/already-returned loans to
+  `LibraryError` and returns the fine; `load()` rebuilds each member's
+  `active_loans` from open loans; `_next_loan_id` generates `L####`.
+  *Why:* plan sections 3, 4.4, 7.
+- **Step 26 — Re-ran tests and flake8:** 45 tests OK, flake8 clean.
+  Commit: `Add Library business logic and tests`. *Why:* completion
+  contract.
+
 ### Errors so far and fixes
 
-- **Error:** CsvStorage test run RED with `ModuleNotFoundError:
-  library.storage`. **Fix:** created `library/storage.py`; rerun passed
-  27/27.
+- **Error:** Library test run RED with `ModuleNotFoundError:
+  library.library`. **Fix:** created `library/library.py`; rerun passed
+  45/45.
 - **Error (PowerShell noise):** `py -m unittest` writes progress to stderr,
   which PowerShell shows as a NativeCommandError banner even when tests
   pass. **Fix:** read the final summary lines (`OK`) and exit code; no code
