@@ -1,4 +1,5 @@
 """Command-line menu for the City Library management system."""
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -149,6 +150,9 @@ def list_overdue(library: Library) -> None:
 
 def main() -> None:
     """Load data and run the menu loop until the user exits."""
+    # Redirected Windows stdout defaults to cp1252 and cannot print →/€/–.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     storage = CsvStorage(Path(__file__).resolve().parent / "data")
     library = Library(storage)
     library.load()

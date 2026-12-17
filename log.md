@@ -134,11 +134,98 @@ Working rules: `executing-plans` + `test-driven-development` skills, TDD
   Commit: `Add Library business logic and tests`. *Why:* completion
   contract.
 
+## Milestone 6 — Menu (`main.py`)
+
+- **Step 27 — Wrote a failing test for `ask_int`** (letters then valid
+  number: prints "Please enter a number." and asks again). RED
+  (`ModuleNotFoundError: main`). *Why:* TDD for the non-trivial input
+  loop.
+- **Step 28 — Implemented `main.py`:** numbered menu, `ask_int`,
+  handler functions mapped in a `dict`, `LibraryError`/`ValueError`
+  caught once per loop iteration, `KeyboardInterrupt`/`EOFError` save in
+  `finally` then "Goodbye.". Ruling: the loop catches `(LibraryError,
+  ValueError)` — the plan says `LibraryError` only, but `add_book` and
+  `register_member` raise `ValueError` for duplicate ISBN / bad member
+  data and the menu must not crash. *Cost if wrong:* none, broader catch
+  only affects user-facing input errors. Ruling: `main()` resolves the
+  data folder relative to `main.py` so it works from any working
+  directory. *Cost if wrong:* none for `python main.py` from repo root.
+- **Step 29 — Tests and flake8:** 46 tests OK, flake8 clean. Commit:
+  `Add command-line menu with input validation`.
+- **Step 30 — Manual test of every menu option** with good and bad input
+  (list, search hit/miss, add valid/duplicate/bad year/copies=0, remove
+  added/on-loan/unknown, register valid/bad email/blank name, list,
+  borrow valid/unknown ISBN/inactive/limit/unavailable, return on-time/
+  overdue/double/unknown, member loans hit/miss, overdue list, invalid
+  menu option, exit) via piped input against the sample data. Then
+  verified EOF exit and a simulated Ctrl+C both save and print
+  "Goodbye." (exit 0). Sample data restored with `git checkout -- data`
+  afterwards. *Why:* plan section 8 requires by-hand coverage and
+  screenshots can be taken from this session.
+
+### Errors found during manual testing and fixes
+
+- **Error (fixed):** the first piped run failed on `9` (member loans)
+  and `10` (overdue list) with `Error: 'charmap' codec can't encode
+  character '\u2192'` — redirected Windows stdout defaults to cp1252,
+  which cannot encode `→`, `€` or `–`; the `ValueError` subclass
+  `UnicodeEncodeError` was even caught by the menu error handler and
+  masked as an "Error:". **Fix:** added
+  `sys.stdout.reconfigure(encoding="utf-8", errors="replace")` at the
+  start of `main()` (guarded by `hasattr`). Re-ran the full manual
+  session with UTF-8 console output: all options printed correctly
+  (`L0013 | M001 → 9780441013593 ...`, `L0003 | M002 → Dune | 5 days
+  overdue | fine €2.50`). *Why:* keeps the plan's Unicode output format
+  without crashing redirected Windows runs.
+- **Error (test script, not app):** the manual input script expected the
+  next loan ID to be `L0015`, but M001's failed borrows do not consume
+  IDs, so M002's Single Copy loan was `L0014` and returning `L0015`
+  correctly gave "Loan not found: L0015". **Fix:** corrected the test
+  input to return `L0014`; no app change. Ruling: loan/member IDs are
+  only allocated on success (IDs stay sequential without gaps).
+  *Cost if wrong:* none, matches plan's generate-next-ID rule.
+- **Error (test script, not app):** the Ctrl+C simulation called the
+  imported module `main()` instead of `main.main()`, giving `TypeError:
+  'module' object is not callable`. **Fix:** called `main.main()`; the
+  simulated Ctrl+C then printed "Goodbye." with exit code 0 and saved
+  data.
+
+## Milestone 7 — README and final checks
+
+- **Step 31 — Wrote the full `README.md`** following plan section 10
+  (title/purpose, requirements, installation, running, tests, example
+  session, features, project structure, CSV formats, author). Ruling:
+  author set to Shaurya Rathaur from the local git config; the clone URL
+  is left as `<your-repository-url>` until a GitHub remote exists.
+  *Cost if wrong:* the user edits two lines before submission.
+- **Step 32 — Ran final verification:** `py -m unittest discover tests`
+  (46 tests OK) and `py -m flake8 .` (zero warnings). *Why:* plan
+  sections 8, 9 and 13.
+- **Step 33 — Ruling: final self-review** (no fresh reviewer subagent
+  used; single-session build per user request). Checked plan section 13
+  checklist items that apply to code: 5 classes with 4+ methods,
+  loops/conditionals, CSV I/O, custom exceptions raised/caught, modules,
+  flake8 clean, docstrings, all tests pass, README sections, sample data
+  committed. *Cost if wrong:* a second pair of eyes might spot style
+  nits, none known.
+
 ### Errors so far and fixes
 
 - **Error:** Library test run RED with `ModuleNotFoundError:
   library.library`. **Fix:** created `library/library.py`; rerun passed
   45/45.
+- **Error:** `main.py` test RED with `ModuleNotFoundError: main`.
+  **Fix:** created `main.py`; rerun passed 46/46.
+
+## Remaining before submission (not code)
+
+- Create the GitHub repository, set the remote, push branch
+  `library-system` (merge to `main` if desired) and replace
+  `<your-repository-url>` in `README.md`.
+- Take screenshots (unit test output, manual session, flake8) and draw
+  the class diagram for the report.
+- Write the PDF report (sections 12 of the plan) under 3,000 words with
+  the repository link and Harvard references.
 - **Error (PowerShell noise):** `py -m unittest` writes progress to stderr,
   which PowerShell shows as a NativeCommandError banner even when tests
   pass. **Fix:** read the final summary lines (`OK`) and exit code; no code
