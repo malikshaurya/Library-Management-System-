@@ -1,0 +1,38 @@
+# Build log — Library Management System
+
+Plan followed: `../Library Project Plan.md`
+Working rules: `executing-plans` + `test-driven-development` skills, TDD
+(red -> green) for every module, and this file is the progress ledger.
+
+## Setup
+
+- **Step 1 — Located a Python interpreter.** `python` is not on PATH on
+  this machine. Checked `where py`, `where python3` and common install
+  folders: the Windows `py` launcher works and reports Python 3.14.0
+  (`C:\Users\shaur\AppData\Local\Python\pythoncore-3.14-64\python.exe`).
+  *Why:* the plan needs Python 3.10+; all later commands use `py`.
+- **Step 2 — Installed flake8.** `py -m pip install flake8` (7.5.0).
+  *Why:* plan section 9 requires `flake8 .` to report zero warnings.
+- **Step 3 — Created project repo.** New folder `library-system/`
+  (keeps the assessment briefs out of the deliverable repo) and
+  `git init -b library-system`. *Why:* plan asks for a repository with
+  small commits; the skill says never work on `main`/`master`, so the
+  branch is `library-system`. Ruling: work lives in the working folder
+  `library-system/` rather than the parent folder that holds unrelated
+  assessment briefs — cost if wrong: the user moves files up one level.
+- **Step 4 — Added `.gitignore` and placeholder `README.md`.** *Why:*
+  plan Day 1 says create folders and an empty README; ignoring
+  `__pycache__`/`*.tmp` keeps commits clean.
+- **Step 5 — Ruling: `log.md` replaces the skill's `.superpowers` ledger.**
+  The user explicitly asked for `log.md` logging every step, error and
+  fix; the plan is prose (not superpowers Task briefs), so its sections
+  are executed as milestones and recorded here. *Cost if wrong:* none,
+  the requested log exists and is complete.
+
+### Errors so far and fixes
+
+- **Error:** `python --version` and `pip` not recognized (Windows Store
+  alias). **Fix:** use `py` launcher / `py -m pip`; verified with
+  `py --version` (3.14.0) and `py -m flake8 --version` (7.5.0).
+- **Error:** initial `git status` failed with "not a git repository".
+  **Fix:** ran `git init -b library-system` inside `library-system/`.
